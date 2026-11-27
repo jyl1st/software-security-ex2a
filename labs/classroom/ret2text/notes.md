@@ -138,7 +138,7 @@ shell 里 `exit` 之后进程会收到 SIGSEGV：`leave` 用被 `0x41414141` 覆
 | [`screenshots/ret2text_03_cyclic.png`](screenshots/ret2text_03_cyclic.png) | cyclic 崩溃在 `0x62616164`，`cyclic -l` 反查得 112 |
 | [`screenshots/ret2text_04_payload.png`](screenshots/ret2text_04_payload.png) | `exploit.py` 的 `SYSTEM_SH`、`OFFSET`、`sendline` |
 | [`screenshots/ret2text_05_shell.png`](screenshots/ret2text_05_shell.png) | `python3 exploit.py` 后 `id`、`whoami`、`ls` 的输出 |
-| [`screenshots/70aec824ac93a4c31b72a98741f1ee4d.png`](screenshots/70aec824ac93a4c31b72a98741f1ee4d.png) | `file` 与 `readelf -l`：ELF32、`GNU_STACK` 仅 RW（佐证 NX） |
+| [`screenshots/ret2text_06_file_and_gnustack.png`](screenshots/ret2text_06_file_and_gnustack.png) | `file`、SHA-256 与 `readelf -l`：ELF32、`GNU_STACK` 仅 RW（佐证 NX） |
 
 终端原始记录保存在工作区（不进仓库）：`evidence/logs/ret2text-20261127.log`。
 
