@@ -6,7 +6,7 @@
 | --- | --- |
 | [docs/environment.md](docs/environment.md) | 实际使用的 Windows 和 WSL 环境、架构与软件包版本 |
 | [labs/classroom](labs/classroom/) | 选取讲义全部六个课堂案例 |
-| [labs/medium](labs/medium/) | 中级题：ret2csu |
+| [labs/medium](labs/medium/) | 中级题：ret2csu、ret2reg |
 | [labs/advanced](labs/advanced/) | 个人计划选一道高级题，具体题目待定 |
 
 ## 课堂案例
