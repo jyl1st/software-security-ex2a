@@ -236,7 +236,7 @@ uid=1000(jyl1st) gid=1000(jyl1st) groups=...
 | 文件 | 内容 | 状态 |
 | --- | --- | --- |
 | [`screenshots/ret2libc3_01_checksec.png`](screenshots/ret2libc3_01_checksec.png) | `file`、`checksec`、`ldd`，以及 `readelf`/`strings` 确认没有 `system` 符号和 `"/bin/sh"` | 已截 |
-| [`screenshots/ret2libc3_02_offset_cyclic.png`](screenshots/ret2libc3_02_offset_cyclic.png) | cyclic 崩溃值 `0x62616164`，`pwn cyclic -l` 得 112 | 已截 |
+| [`screenshots/ret2libc3_02_offset_cyclic.png`](screenshots/ret2libc3_02_offset_cyclic.png) | 断点处 ESP 指向的 `cyclic` 覆盖值 `0x62616164`，`pwn cyclic -l` 得 112 | 已截 |
 | [`screenshots/ret2libc3_03_stage1_puts.png`](screenshots/ret2libc3_03_stage1_puts.png) | `main` ret / `puts` 入口的栈：`[esp]=_start`、`[esp+4]=got`，GOT 里是 libc 地址 `0xf7da2560` | 已截 |
 | [`screenshots/ret2libc3_04_leak.png`](screenshots/ret2libc3_04_leak.png) | `python3 exploit.py` 输出：leak → libc base → system → `"/bin/sh"` | 已截 |
 | [`screenshots/ret2libc3_05_shell.png`](screenshots/ret2libc3_05_shell.png) | 拿到 shell 后 `id`、`pwd`、`whoami` | 已截 |

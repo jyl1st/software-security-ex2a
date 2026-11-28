@@ -26,7 +26,7 @@ smallest: ELF 64-bit LSB executable, x86-64, statically linked, stripped
 | NX | NX enabled |
 | PIE | No PIE (0x400000) |
 
-全部代码只有 7 条指令：
+全部代码只有 6 条指令：
 
 ```asm
 4000b0: xor    %rax,%rax
@@ -41,7 +41,7 @@ smallest: ELF 64-bit LSB executable, x86-64, statically linked, stripped
 
 ## 3. SROP 原理
 
-内核投递信号时，会把寄存器上下文和 signal 信息压到用户栈上，形成 Signal Frame；`rt_sigreturn` 会按这个 frame 恢复所有寄存器，包括 `rip`、`rsp`。内核对 frame 的来源不做校验，所以只要栈可控，就能伪造 frame。
+内核投递信号时，会把寄存器上下文和 signal 信息压到用户栈上，形成 Signal Frame；`rt_sigreturn` 会按这个 frame 恢复所有寄存器，包括 `rip`、`rsp`。内核不记录 frame 是否由真实信号产生，所以只要栈可控就能伪造；但恢复前仍会检查段寄存器、CS/SS、fpstate 等基本字段，伪造的 frame 必须能通过这些检查。
 
 x86-64 的 `rt_sigreturn` 系统调用号是 15。`read` 的返回值就是读到的字节数，因此：
 
@@ -171,6 +171,6 @@ jyl1st
 
 | 文件 | 内容 |
 | --- | --- |
-| [`screenshots/srop_01_checksec.png`](screenshots/srop_01_checksec.png) | `file`、`checksec`、`objdump -d` 的 7 条指令 |
+| [`screenshots/srop_01_checksec.png`](screenshots/srop_01_checksec.png) | `file`、`checksec`、`objdump -d` 的 6 条指令 |
 | [`screenshots/srop_02_leak_and_shell.png`](screenshots/srop_02_leak_and_shell.png) | `exploit.py` 输出的 `stack leak`，以及 shell 里 `id`、`pwd`、`whoami` |
 | [`screenshots/srop_03_sigreturn.png`](screenshots/srop_03_sigreturn.png) | gdb 在 `0x4000be` 第二次命中，`rax=0xf`，`rsp` 指向 frame |

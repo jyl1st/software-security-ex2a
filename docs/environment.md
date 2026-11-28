@@ -1,6 +1,6 @@
 # 实验 2A 环境记录
 
-采集日期为 2026 年 11 月 27 日（北京时间），当晚复核并补充了 i386 运行库、pwntools、gdb 与 NX 相关实测。本次使用的 WSL 发行版注册名为 `Ubuntu-22.04`。在 PowerShell 中可用 `wsl -d Ubuntu-22.04` 进入同一发行版。
+采集日期为 2026 年 11 月 27 日（北京时间），当晚复核并补充了 i386 运行库、pwntools、gdb 与 NX 相关实测；11 月 28 日补充了 Ubuntu 16.04 虚拟机下的 ret2shellcode 实测。本次使用的 WSL 发行版注册名为 `Ubuntu-22.04`。在 PowerShell 中可用 `wsl -d Ubuntu-22.04` 进入同一发行版。另有 Ubuntu 16.04 虚拟机用于 ret2shellcode，见下文。
 
 ## 宿主与 WSL
 
@@ -14,6 +14,20 @@
 | Linux 发行版 | Ubuntu 22.04.5 LTS（Jammy Jellyfish） |
 | Linux 架构 | x86_64（Debian 包架构 amd64），同时安装 i386 运行库 |
 | C 运行库 | glibc 2.35（`libc6` 与 `libc6:i386` 均为 2.35-0ubuntu3.18） |
+
+## Ubuntu 16.04 虚拟机（ret2shellcode）
+
+经典 i386 ret2shellcode 需要 16.04 的 `READ_IMPLIES_EXEC`，WSL 2 共享宿主 5.15 内核，复现不了，所以单独用虚拟机。
+
+| 项目 | 实测值 |
+| --- | --- |
+| 虚拟化 | VMware Workstation 17.0.0 build-20800274 |
+| 客户机 | Ubuntu 16.04.7 LTS Desktop i386 |
+| 内核 | `4.15.0-45-generic #48~16.04.1-Ubuntu SMP` |
+| 共享目录 | Windows 的 `labs/` 挂到 `/mnt/hgfs/labs` |
+| 工具 | `gdb`、`python3`（3.5）、`file`、`binutils`；未装 pwntools，exploit 用标准库 |
+
+经典样本的 `GNU_STACK` 是 `RWE`，运行时 `.bss` 页 `0804a000-0804b000` 为 `rwxp`；同一二进制在 22.04/5.15 上 `.bss` 是 `rw-p`，`ret` 到 `0x0804a080` 会 `SIGSEGV`。
 
 ## Ubuntu 软件包
 
