@@ -220,25 +220,23 @@ uid=1000(jyl1st) gid=1000(jyl1st) groups=...
 
 栈地址和 libc 基址随 ASLR 每次不同；判断依据是泄漏值、`system` 参数和 shell，不是固定地址。
 
-完整终端记录：`evidence/logs/ret2libc3-20261128.log`（工作区本地，不进源码仓库）。
-
 ## 8. 结论与局限
 
 - 本题把“没有 `system`、没有 `"/bin/sh"`”补成“先泄漏 libc，再调用 libc”：`puts` 负责泄漏，`system` 负责执行，中间用 `_start` 把程序重启一次。
 - 只用了二进制内固定地址（PLT/GOT、`_start`、`main`），没有硬编码 libc 基址；ASLR 通过一次泄漏绕过。
-- 本机 glibc 2.35 的偏移与讲义示例可能不同；换成远程/别的 libc 必须重新取 `__libc_start_main`、`system` 和 `"/bin/sh"` 的偏移。讲义的 libcSearcher / DynELF 是自动化思路，本题按本机 libc 手工计算。
+- 本机 glibc 2.35 的偏移与讲义示例不同；换成远程或别的 libc 时必须重新取 `__libc_start_main`、`system` 和 `"/bin/sh"` 的偏移。也可以借助 libcSearcher / DynELF 自动匹配，本题直接按本机 libc 计算。
 - `puts` 泄漏依赖地址中没有 `0x00`；如果遇到截断，需要改用别的泄漏函数（例如 `write`）或先确认目标 libc 的低字节。
 - `_start` 重启时用的是残留栈作为 argc/argv，本机实测正常；换环境若不稳定，可以改为返回 `main`，但第二次偏移要重新用 cyclic 测。
 - 只在本机 WSL 验证，未对远程环境复现。
 
 ## 9. 截图
 
-| 文件 | 内容 | 状态 |
-| --- | --- | --- |
-| [`screenshots/ret2libc3_01_checksec.png`](screenshots/ret2libc3_01_checksec.png) | `file`、`checksec`、`ldd`，以及 `readelf`/`strings` 确认没有 `system` 符号和 `"/bin/sh"` | 已截 |
-| [`screenshots/ret2libc3_02_offset_cyclic.png`](screenshots/ret2libc3_02_offset_cyclic.png) | 断点处 ESP 指向的 `cyclic` 覆盖值 `0x62616164`，`pwn cyclic -l` 得 112 | 已截 |
-| [`screenshots/ret2libc3_03_stage1_puts.png`](screenshots/ret2libc3_03_stage1_puts.png) | `main` ret / `puts` 入口的栈：`[esp]=_start`、`[esp+4]=got`，GOT 里是 libc 地址 `0xf7da2560` | 已截 |
-| [`screenshots/ret2libc3_04_leak.png`](screenshots/ret2libc3_04_leak.png) | `python3 exploit.py` 输出：leak → libc base → system → `"/bin/sh"` | 已截 |
-| [`screenshots/ret2libc3_05_shell.png`](screenshots/ret2libc3_05_shell.png) | 拿到 shell 后 `id`、`pwd`、`whoami` | 已截 |
+| 文件 | 内容 |
+| --- | --- |
+| [`screenshots/ret2libc3_01_checksec.png`](screenshots/ret2libc3_01_checksec.png) | `file`、`checksec`、`ldd`，以及 `readelf`/`strings` 确认没有 `system` 符号和 `"/bin/sh"` |
+| [`screenshots/ret2libc3_02_offset_cyclic.png`](screenshots/ret2libc3_02_offset_cyclic.png) | 断点处 ESP 指向的 `cyclic` 覆盖值 `0x62616164`，`pwn cyclic -l` 得 112 |
+| [`screenshots/ret2libc3_03_stage1_puts.png`](screenshots/ret2libc3_03_stage1_puts.png) | `main` ret / `puts` 入口的栈：`[esp]=_start`、`[esp+4]=got`，GOT 里是 libc 地址 `0xf7da2560` |
+| [`screenshots/ret2libc3_04_leak.png`](screenshots/ret2libc3_04_leak.png) | `python3 exploit.py` 输出：leak → libc base → system → `"/bin/sh"` |
+| [`screenshots/ret2libc3_05_shell.png`](screenshots/ret2libc3_05_shell.png) | 拿到 shell 后 `id`、`pwd`、`whoami` |
 
-截图 02 和 03 的 ESP 与正文示例也不是同一次运行，ASLR 下每次不同；看 `[esp]` 的值和相对布局即可。截图 04 是另一次运行，leak/base 地址与正文示例不同，属 ASLR 正常现象；判断依据是 leak 值、`system` 参数和 shell。
+截图中的 ESP 与上文示例不是同一次运行，ASLR 下每次不同；看 `[esp]` 的值和相对布局即可。截图中的 leak/base 地址也与示例不同，属 ASLR 正常现象；判断依据是 leak 值、`system` 参数和 shell。

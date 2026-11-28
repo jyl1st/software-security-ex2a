@@ -78,7 +78,7 @@ esp = 0xffffcc3c
 
 `buf` 到返回地址的偏移是 `0x8c`（不是常见的 `0x80`，因为 `-O0` 给 `buf` 分配了 `0x88` 字节）。
 
-`gdb` 默认关闭 ASLR，所以 02/03 两张调试截图里的栈地址一致；直接运行 `exploit.py` 时 ASLR 开启，栈地址每次不同，但偏移和 gadget 地址不变。
+`gdb` 默认关闭 ASLR，所以调试时的栈地址稳定；直接运行 `exploit.py` 时 ASLR 开启，栈地址每次不同，但偏移和 gadget 地址不变。
 
 ## 4. exploit.py
 

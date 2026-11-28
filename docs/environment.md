@@ -7,7 +7,7 @@
 | 项目 | 实测值 |
 | --- | --- |
 | Windows 版本及架构 | 26H2，build 26300.10075，x64（注册表 `ProductName` 仍写作 Windows 10 Home China） |
-| PowerShell | 5.1.26100.10068（本工具会话；系统里没有 `pwsh` 7） |
+| PowerShell | 5.1.26100.10068（系统未安装 PowerShell 7） |
 | Windows Git | 2.51.0.windows.2 |
 | WSL | WSL 2 |
 | 内核 | 5.15.167.4-microsoft-standard-WSL2 |
@@ -40,7 +40,7 @@
 | gdb | 12.1-0ubuntu1~22.04.2 | 调试、寄存器与 `/proc/<pid>/maps` 观察 |
 | binutils | 2.38-4ubuntu2.12 | `objdump` / `readelf` / `ld` |
 | file | 1:5.41-3ubuntu0.1 | 识别 ELF |
-| git | 1:2.34.1-1ubuntu1.18 | 提交（Windows 侧 `.git` 不可写，用 WSL 里的 git） |
+| git | 1:2.34.1-1ubuntu1.18 | 版本管理 |
 | make | 4.3-4.1build1 | 可选 |
 | python3 | 3.10.6-1~22.04.1 | 运行 exploit（实际 `python3 --version` 为 3.10.12） |
 | python3-pip + pwntools | pwntools 4.15.1，装在 `~/.local` | `pwn`、`checksec`、`cyclic` |
@@ -61,7 +61,6 @@ export PATH="$HOME/.local/bin:$PATH"
 - **ASLR 默认开启**：`/proc/sys/kernel/randomize_va_space` 为 `2`。32 位进程的栈地址随机范围约 7 MB（采样 12 次，`[stack]` 起始在 `0xff7fa000`～`0xfff0e000` 之间）。ret2text 与 ret2shellcode 都没有修改这个设置。
 - **NX 按 ELF 段权限生效**：`GNU_STACK` 为 `RWE` 的样本，运行时 `[stack]` 是 `rwxp`，但 `.bss`/数据段仍是 `rw-p`；向 `.bss` 跳转会 `SIGSEGV`。这就是经典 ret2shellcode（跳到 `buf2`）在本机失败、改用 `mprotect` 版样本的原因。
 - **WSL 2 的所有发行版共享同一个内核**：再装 Ubuntu 18.04/16.04 的 WSL2 发行版，内核仍是 5.15，NX 行为不变；要复现老内核现象需要虚拟机里的旧内核。
-- **Windows 侧文件操作限制**：`.git` 在 Windows 侧不可写，提交和推送用 WSL 里的 git；`screenshots/` 目录的删除、重命名在 Windows 侧也可能被拒绝，需要改用 WSL。
 
 ## 本机编译选项（ret2shellcode 自建样本）
 

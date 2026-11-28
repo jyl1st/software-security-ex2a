@@ -1,6 +1,6 @@
 # ret2shellcode（Ubuntu 16.04，经典 i386 样本）
 
-> 讲义《实验 2 讲解 2026》第 26～30 页。样本是经典 i386 `ret2shellcode`：`gets` 溢出栈，`strncpy` 把输入抄到 `.bss` 的 `buf2`，返回地址覆盖成 `buf2`，执行 shellcode。22.04 上 `.bss` 是 `rw-p`，原版会 `SIGSEGV`；按老师要求，本题在 Ubuntu 16.04 虚拟机里复现原版。
+> 讲义《实验 2 讲解 2026》第 26～30 页。样本是经典 i386 `ret2shellcode`：`gets` 溢出栈，`strncpy` 把输入抄到 `.bss` 的 `buf2`，返回地址覆盖成 `buf2`，执行 shellcode。22.04 上 `.bss` 是 `rw-p`，原版会 `SIGSEGV`，因此本题在 Ubuntu 16.04 虚拟机中复现。
 
 ## 1. 题目与来源
 

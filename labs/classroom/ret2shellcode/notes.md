@@ -23,9 +23,9 @@ strncpy(buf2, s, 100);    // 把输入抄到 .bss 的 buf2 (0x0804a080)
 | `0x0804a000–0x0804b000`（`.bss`，含 `buf2`） | `rw-p` | 不可执行 |
 | `[stack]` | `rwxp` | 可执行（`GNU_STACK` 为 `RWE`） |
 
-按讲义脚本运行时进程收到 `SIGSEGV`（`screenshots/ret2shellcode_01_classic_fail.png`）。原因不是偏移算错（偏移与讲义一致，是 `0x70`），而是 22.04 内核按 ELF 段权限做 NX，`.bss` 只有读写权限；讲义页 27 的 `checksec` 显示 `NX disabled`，那是老内核/未强制 NX 的环境。
+用经典样本的原始 payload 运行时，进程收到 `SIGSEGV`（`screenshots/ret2shellcode_01_classic_fail.png`）。原因不是偏移算错（偏移与讲义一致，是 `0x70`），而是 22.04 内核按 ELF 段权限做 NX，`.bss` 只有读写权限；讲义页 27 的 `checksec` 显示 `NX disabled`，那是老内核/未强制 NX 的环境。
 
-wiki 的“另一个例子”正是为此准备的：程序自己在运行时调用 `mprotect()`，把 `buf2` 所在页改成 RWX。该页的样本下载已失效，因此按相同结构自建 64 位样本，源码与编译命令一并提交。
+wiki 的“另一个例子”用 `mprotect()` 解决这个问题：程序自己在运行时把 `buf2` 所在页改成 RWX。该页的样本下载已失效，因此按相同结构自建 64 位样本，源码与编译命令一并放在目录中。
 
 ## 2. 自建样本
 
@@ -133,12 +133,12 @@ uid=1000(jyl1st) gid=1000(jyl1st) groups=...
 
 - 与经典 ret2shellcode 的本质差别在“可执行权限从哪来”：经典版靠链接器直接给数据段 RWX，本版靠程序运行时 `mprotect`。现代 NX 系统上后者才是可复现的做法。
 - 因为 `buf2` 在 No PIE 的 `.bss`，地址固定，且 shellcode 也放在 `buf2`，整条链不依赖栈地址，ASLR 不影响结果。
-- 样本是按相同结构自建的等价物，不是 wiki 原二进制（原下载链接失效），这一点以本节记录为准。
+- 样本是按相同结构自建的等价物，不是 wiki 原二进制（原下载链接失效）。
 - 本机 `SHSTK/IBT` 只体现为 ELF 标记，ret 劫持可以成功；若换到真正启用 CET shadow stack 的机器，这类返回地址覆盖可能被拦下。
 
 ## 7. 截图
 
-只保留运行时结果，源码、反汇编、脚本内容直接以文本形式写在上面各节。截图位于 `screenshots/`：
+截图位于 `screenshots/`：
 
 | 文件 | 内容 |
 | --- | --- |
@@ -148,5 +148,3 @@ uid=1000(jyl1st) gid=1000(jyl1st) groups=...
 | `ret2shellcode_04_offset_cyclic.png` | `cyclic` 崩溃值与 `pwn cyclic -l` 得 264（`0x108`） |
 | `ret2shellcode_05_shell.png` | 利用成功后的 shell：`id`、`whoami`、`pwd`、`ls` |
 | `ret2shellcode_06_buf2_code.png` | `ret` 时 `[rsp]=0x404080`，`buf2` 处已是 shellcode 指令 |
-
-演示录屏按提交要求在提交前统一录制。

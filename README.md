@@ -1,27 +1,42 @@
 # 软件与系统安全 · 实验 2A
 
-本仓库用于整理《软件与系统安全》实验 2A 的个人源码和实验笔记。实验关注 Linux 程序的栈、虚拟内存和二进制防护机制。每项记录会注明材料来源、实验环境、实际观察和结论。
+本仓库是《软件与系统安全》实验 2A 的源码与实验记录。实验内容是 Linux 程序的栈溢出与 ROP（Return-Oriented Programming）利用：在 NX、ASLR 等防护开启的条件下，通过覆盖返回地址劫持控制流，取得 shell。
 
-| 目录 | 内容 |
-| --- | --- |
-| [docs/environment.md](docs/environment.md) | 实际使用的 Windows、WSL 与 Ubuntu 16.04 虚拟机环境 |
-| [labs/classroom](labs/classroom/) | 选取讲义全部六个课堂案例 |
-| [labs/medium](labs/medium/) | 中级题：ret2csu、ret2reg |
-| [labs/advanced](labs/advanced/) | 高级题：SROP（只做这一题） |
+## 完成题目
 
-## 课堂案例
-
-| 题目 | 讲义页码 | 记录重点 |
+| 类别 | 题目 | 目录 |
 | --- | --- | --- |
-| [ret2text](labs/classroom/ret2text/notes.md) | 17～25 | 输入边界与控制流完整性 |
-| [ret2shellcode（16.04 经典版）](labs/classroom/ret2shellcode-Ubuntu16.04/notes.md) | 26～30 | 老内核可执行 `.bss`，`ret` 到 `buf2` |
-| [ret2syscall](labs/classroom/ret2syscall/notes.md) | 31～38 | 系统调用与进程权限 |
-| [ret2libc1](labs/classroom/ret2libc1/notes.md) | 39～48 | 共享库与调用约定 |
-| [ret2libc2](labs/classroom/ret2libc2/notes.md) | 49～58 | 输入函数与可写数据 |
-| [ret2libc3](labs/classroom/ret2libc3/notes.md) | 59～71 | 动态链接与地址随机化 |
+| 课堂案例（6 道） | ret2text、ret2shellcode、ret2syscall、ret2libc1、ret2libc2、ret2libc3 | `labs/classroom/` |
+| 中级题（2 道） | ret2csu、ret2reg | `labs/medium/` |
+| 高级题（1 道） | SROP | `labs/advanced/srop/` |
 
-旧的 22.04 mprotect 自建版保留在 [labs/classroom/ret2shellcode](labs/classroom/ret2shellcode/notes.md) 作对照，不作为本题主记录。
+课堂案例对应讲义《实验 2 讲解 2026》第 17～71 页，中级题和高级题取自 CTF-wiki 的 medium-rop 与 advanced-rop。每道题都在本机实际运行过 exploit，运行输出与截图随题保存。
 
-## 实验记录
+## 实验环境
 
-每道题以题名建目录。笔记写清要回答的问题、材料来源、相关防护设置和观察结果，并说明哪一项证据支持结论。源文件和笔记一起保留提交历史，方便从报告追溯到对应版本。
+- WSL 2 + Ubuntu 22.04.5 LTS，glibc 2.35，pwntools 4.15.1，gdb 12.1；ASLR 保持系统默认（`randomize_va_space=2`）。
+- ret2shellcode 的经典样本在 VMware Workstation 的 Ubuntu 16.04.7 i386 虚拟机（内核 `4.15.0-45-generic`）中复现。该样本依赖 16.04 内核的 `READ_IMPLIES_EXEC`：32 位 ELF 的 `GNU_STACK` 为 `RWE` 时，可读页（包括 `.bss`）一并获得执行权限；22.04 上 `.bss` 是 `rw-p`，`ret` 到 `buf2` 会 `SIGSEGV`。
+- 版本、安装与复核记录见 [docs/environment.md](docs/environment.md)。
+
+## 目录结构
+
+```text
+labs/
+├─ classroom/                     课堂案例
+│  ├─ ret2text/
+│  ├─ ret2shellcode-Ubuntu16.04/  经典样本（16.04 实测）
+│  ├─ ret2shellcode/              22.04 下 mprotect 修改页权限的版本
+│  ├─ ret2syscall/
+│  ├─ ret2libc1/
+│  ├─ ret2libc2/
+│  └─ ret2libc3/
+├─ medium/                        中级题
+│  ├─ ret2csu/
+│  └─ ret2reg/
+└─ advanced/                      高级题
+   └─ srop/
+```
+
+每题目录包含题目二进制（自建题附源码）、`exploit.py`、`notes.md` 和 `screenshots/`。`notes.md` 记录样本来源与 SHA-256、`checksec` 结果、漏洞位置、偏移推导、payload 构造、实测输出和结论；`screenshots/` 保存运行时的 `checksec`、gdb 寄存器与栈、`/proc/<pid>/maps`、拿到 shell 等画面。
+
+仓库只保存源码、样本、利用脚本和实验笔记；实验报告和演示视频不在此仓库中，按 2A 的提交要求另行提交。

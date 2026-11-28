@@ -12,7 +12,7 @@
 | [`level5`](level5) | 8696 | `16c4c3a872b2cf50dfead622fee7f2087fe5472882a8179dc67eda7b7c2e7ab6` |
 | [`level5.c`](level5.c) | 268 | `561a330fe5c1ac94b94c09d7ef577e7cbbcb1a294800962b7ff943451081e4fb` |
 
-上游的 `level5.py`、`level5.i64` 和 glibc 2.23 未纳入；本机 gcc 11.4 + glibc 2.35 编译的 64 位程序已经没有 `__libc_csu_init`（`nm` 无符号、`objdump` 无 `pop r15`），所以使用 2016 年的原始二进制，它在本机 2.35 上能正常运行。
+本机 gcc 11.4 + glibc 2.35 编译的 64 位程序已经没有 `__libc_csu_init`（`nm` 无符号、`objdump` 无 `pop r15`），所以使用 2016 年的原始二进制，它在本机 2.35 上能正常运行。
 
 ## 2. 样本与防护
 

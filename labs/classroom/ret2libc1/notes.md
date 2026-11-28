@@ -29,7 +29,7 @@
 - **NX enabled**：栈不可执行，不能走 ret2shellcode 的老路；但可以复用程序里已有的指令和 libc 函数，这正是 ret2libc。
 - **No PIE**：代码段固定在 `0x08048000`，`system@plt` 和 `"/bin/sh"` 可以直接写成常量。
 - **Partial RELRO**：本题不改写 GOT，与利用无关。
-- 动态链接：本机 `ldd` 指向 `/lib/i386-linux-gnu/libc.so.6`（glibc 2.35）；讲义截图是 2.31，但本题地址都取自二进制，libc 版本不影响 payload。
+- 动态链接：本机 `ldd` 指向 `/lib/i386-linux-gnu/libc.so.6`（glibc 2.35）；本题地址都取自二进制，libc 版本不影响 payload。
 
 `file`：
 
@@ -175,7 +175,7 @@ ESP=0xffffd41c EBP=0x62616163
 
 `pwn cyclic -l 0x62616164` 返回 **112**。
 
-栈地址每次运行都不同（ASLR），这里只是一次输出，截图里会是另一个地址；关键是 `[esp]` 为 `0x62616164`，反查固定为 112。
+栈地址每次运行都不同（ASLR），这里只是一次输出；关键是 `[esp]` 为 `0x62616164`，反查固定为 112。
 
 注意：IDA 里 `char s[100]; // [ebp-64h]` 是按 `esp = ebp - 0x80` 静态推的，没有算 `and` 造成的 8 字节偏移；`0x64 + 4 = 0x68` 不是本题的偏移。以 cyclic 实测和 `0x6C + 4` 为准。
 
@@ -270,7 +270,7 @@ EIP=0x8048460 ESP=0xffffd420 EBP=0x41414141
 
 栈顶是占位返回地址，`[esp+4]` 正好是 `"/bin/sh"`。`ebp` 被覆盖成 `0x41414141` 不影响 system。
 
-这里和截图 03 不是同一次运行，栈地址随 ASLR 不同（截图里是 `0xffffcce0`），看 `[esp]`、`[esp+4]` 的相对布局即可。
+栈地址随 ASLR 每次运行不同；判断依据是 `[esp]`、`[esp+4]` 的相对布局。
 
 ### 6.2 拿 shell
 
@@ -286,11 +286,9 @@ $ whoami
 jyl1st
 ```
 
-自动化验证时把最后一条命令换成 `sendline(b'echo PWNED; id; pwd; exit')`，同样得到 `PWNED` 和上面的 uid，说明不是偶然。
+另一轮运行把命令换成 `sendline(b'echo PWNED; id; pwd; exit')`，同样得到 `PWNED` 和上面的 uid，结果可重复。
 
 shell 里 `exit` 后进程收到 SIGSEGV（`exit code -11`），因为 system 返回到 `0xcccccccc`；命令已经执行完，属预期现象。
-
-完整终端记录：`evidence/logs/ret2libc1-20261127.log`（工作区本地，不进源码仓库）。
 
 ## 7. 结论与局限
 
@@ -298,16 +296,16 @@ shell 里 `exit` 后进程收到 SIGSEGV（`exit code -11`），因为 system �
 - 只用二进制内固定地址，不依赖 libc 基址；即使 ASLR 开启也能稳定利用。
 - `system@plt` 第一次调用会走动态链接器，之后 GOT 里是真实地址；`Partial RELRO` 不影响这次调用。
 - 偏移 `0x70` 由 `main` 的栈对齐决定，换编译器、换样本都可能变化，必须用 cyclic 实测，不能照抄。
-- 本机 glibc 2.35 与讲义截图 2.31 不同，但 payload 中的地址都在二进制里，libc 版本只影响 `system` 的内部实现；本题实测正常。
+- 本机 glibc 2.35 与讲义示例的 2.31 不同，但 payload 中的地址都在二进制里，libc 版本只影响 `system` 的内部实现；本题实测正常。
 - 只在本机 WSL 验证，未对远程环境复现。
 
 ## 8. 截图
 
-| 文件 | 内容 | 状态 |
-| --- | --- | --- |
-| [`screenshots/ret2libc1_01_checksec.png`](screenshots/ret2libc1_01_checksec.png) | `file`、`checksec`、`ldd` | 已截 |
-| [`screenshots/ret2libc1_02_offset_cyclic.png`](screenshots/ret2libc1_02_offset_cyclic.png) | `cyclic` 崩溃值 `0x62616164`，`pwn cyclic -l` 得 112 | 已截 |
-| [`screenshots/ret2libc1_03_system_stack.png`](screenshots/ret2libc1_03_system_stack.png) | `system@plt` 入口：`[esp]=0xcccccccc`、`[esp+4]=0x08048720`、`x/s` 显示 `"/bin/sh"` | 已截 |
-| [`screenshots/ret2libc1_04_shell.png`](screenshots/ret2libc1_04_shell.png) | `python3 exploit.py` 后 `id`、`pwd`、`whoami` | 已截 |
+| 文件 | 内容 |
+| --- | --- |
+| [`screenshots/ret2libc1_01_checksec.png`](screenshots/ret2libc1_01_checksec.png) | `file`、`checksec`、`ldd` |
+| [`screenshots/ret2libc1_02_offset_cyclic.png`](screenshots/ret2libc1_02_offset_cyclic.png) | `cyclic` 崩溃值 `0x62616164`，`pwn cyclic -l` 得 112 |
+| [`screenshots/ret2libc1_03_system_stack.png`](screenshots/ret2libc1_03_system_stack.png) | `system@plt` 入口：`[esp]=0xcccccccc`、`[esp+4]=0x08048720`、`x/s` 显示 `"/bin/sh"` |
+| [`screenshots/ret2libc1_04_shell.png`](screenshots/ret2libc1_04_shell.png) | `python3 exploit.py` 后 `id`、`pwd`、`whoami` |
 
-截图 02 里的 gdb 栈地址（`0xffffccdc`）与正文示例（`0xffffd41c`）不是同一次运行，ASLR 下每次不同；截图 03 同理。判断依据是 `[esp]` 的值和 `[esp+4]` 指向 `"/bin/sh"`，不是固定地址。
+截图中的 gdb 栈地址与上文示例不是同一次运行，ASLR 下每次不同；判断依据是 `[esp]` 的值和 `[esp+4]` 指向 `"/bin/sh"`，不是固定地址。

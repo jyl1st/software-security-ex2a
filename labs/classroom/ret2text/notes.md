@@ -2,7 +2,7 @@
 
 课程讲义《实验 2 讲解 2026》第 17～25 页，CTF-wiki basic-rop 的第一题。本题已在本机复现：利用 `main` 里 `gets` 的栈溢出覆盖返回地址，跳转到 `secure()` 内现成的 `system("/bin/sh")`，拿到 shell。
 
-## 材料与样本
+## 1. 材料与样本
 
 | 项目 | 记录 |
 | --- | --- |
@@ -11,9 +11,8 @@
 | 来源 | CTF-wiki basic-rop（讲义第 4 页列出的基础材料） |
 | 编译信息 | GCC 4.8.4，`-m32 -g -fno-stack-protector`（读自 `.comment` 与调试信息） |
 | 实验环境 | WSL2 Ubuntu 22.04.5，glibc 2.35，pwntools 4.15.1，ASLR 保持默认开启 |
-| 原始输出 | 本地工作区 `evidence/logs/ret2text-20261127.log`（证据目录不进源码仓库） |
 
-## 防护（checksec 原始输出）
+## 2. 防护（checksec 原始输出）
 
 ```
 [*] '.../labs/classroom/ret2text/ret2text'
@@ -31,7 +30,7 @@
 - **NX enabled**：栈不可执行，塞 shellcode 没用；但程序自己的代码段可执行，可以“返回到已有代码”——这就是 ret2text。
 - Partial RELRO 与本题无关（不涉及 GOT 改写）。
 
-## 漏洞点：`main` 的 `gets`（0x08048648）
+## 3. 漏洞点：`main` 的 `gets`（0x08048648）
 
 ```asm
 80486a7: lea    eax,[esp+0x1c]        ; buf
@@ -44,7 +43,7 @@
 
 源码里 `char buf[100]`，但 `gets` 不接收长度参数，输入多长就写多长。
 
-## 目标：`secure()` 里现成的 `system("/bin/sh")`（0x0804863a）
+## 4. 目标：`secure()` 里现成的 `system("/bin/sh")`（0x0804863a）
 
 ```asm
 804863a: mov  DWORD PTR [esp],0x8048763   ; 0x8048763 = "/bin/sh"
@@ -53,7 +52,7 @@
 
 **不能跳到 `secure` 开头（0x080485fd）**：开头先 `srand(time(NULL))`，再 `scanf("%d")` 与随机数比较，正常输入过不了这一关；直接跳到 0x0804863a 这 3 条指令最省事，参数已经压好，也不需要自己传参。
 
-## 偏移：buf 到返回地址 0x70
+## 5. 偏移：buf 到返回地址 0x70
 
 `main` 的序言把栈强制 16 字节对齐，因此缓冲区并不在“ebp 减 100 字节”的位置：
 
@@ -86,7 +85,7 @@ gdb -q ./ret2text
 (gdb) cyclic -l 0x6161616c      # 应得 112 = 0x70
 ```
 
-## exploit.py
+## 6. exploit.py
 
 ```python
 from pwn import *
@@ -103,7 +102,7 @@ p.interactive()
 
 运行：`python3 exploit.py`，出现 `$` 后敲 `id` 即可。
 
-## 实测结果
+## 7. 实测结果
 
 ```
 $ python3 exploit.py
@@ -122,13 +121,13 @@ Maybe I will tell you next time !uid=1000(jyl1st) gid=1000(jyl1st) groups=1000(j
 
 shell 里 `exit` 之后进程会收到 SIGSEGV：`leave` 用被 `0x41414141` 覆盖的 ebp 恢复栈。shell 和命令都已经执行完，属预期现象。
 
-## 输入边界与控制流完整性
+## 8. 防护分析
 
 - **输入边界**：`gets` 完全不检查长度，`buf` 只有 100 字节却接受任意长输入；这是漏洞的根因，和编译选项无关。
 - **控制流完整性**：程序没有 canary、没有 PIE，NX 只让栈不可执行，挡不住“改写返回地址跳回既有代码”。NX 与输入长度检查解决的是两个不同问题，不能互相替代。
 - 本题的劫持只跳到一条已经存在的 `system("/bin/sh")` 调用链，不注入任何新代码，所以 NX 开启时仍然成立。
 
-## 证据
+## 9. 证据
 
 | 文件 | 内容 |
 | --- | --- |
@@ -140,9 +139,7 @@ shell 里 `exit` 之后进程会收到 SIGSEGV：`leave` 用被 `0x41414141` 覆
 | [`screenshots/ret2text_05_shell.png`](screenshots/ret2text_05_shell.png) | `python3 exploit.py` 后 `id`、`whoami`、`ls` 的输出 |
 | [`screenshots/ret2text_06_file_and_gnustack.png`](screenshots/ret2text_06_file_and_gnustack.png) | `file`、SHA-256 与 `readelf -l`：ELF32、`GNU_STACK` 仅 RW（佐证 NX） |
 
-终端原始记录保存在工作区（不进仓库）：`evidence/logs/ret2text-20261127.log`。
-
-## 局限
+## 10. 局限
 
 - 写死地址依赖 `No PIE`；若开启 PIE，需要先泄露代码基址。
 - 0x70 这个偏移由 glibc 调用 `main` 时的栈对齐决定，换发行版或重新编译都可能变化，不能跨题、跨版本照抄。

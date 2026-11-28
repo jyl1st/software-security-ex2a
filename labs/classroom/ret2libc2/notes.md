@@ -185,4 +185,4 @@ $ exit
 | [`screenshots/ret2libc2_04_shell.png`](screenshots/ret2libc2_04_shell.png) | `python3 exploit.py` 后 `id`、`pwd`、`whoami` |
 | [`screenshots/ret2libc2_05_shell_scheme2.png`](screenshots/ret2libc2_05_shell_scheme2.png) | `python3 exploit2.py` 后 `id`、`pwd`、`whoami` |
 
-截图 03 的 `ESP=0xffffccac` 与正文 `0xffffd42c` 不是同一次运行，ASLR 下正常；看 `[esp]`、`[esp+4]` 和 `buf2` 内容即可。
+截图中的 `ESP` 与上文示例不是同一次运行，ASLR 下正常；看 `[esp]`、`[esp+4]` 和 `buf2` 内容即可。

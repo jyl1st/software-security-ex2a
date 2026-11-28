@@ -92,7 +92,7 @@ frame_exec.rip = SYSCALL_RET
 
 `"/bin/sh"` 放在 `stack_addr + 0x140`，再发 15 字节触发第二次 `rt_sigreturn`，执行 `execve`。
 
-**偏移注意**：pwntools 4.15 的 `SigreturnFrame` 是 304 字节，第二帧从 `stack_addr+16` 开始，到 `+320` 结束；字符串必须放在 `0x140`。教程里的 `0x120` 是按更短的 frame 写的，照搬会让 `rdi` 指到 frame 内部的零字节，`execve` 实际执行的是空字符串，返回 `ENOENT`。
+**偏移注意**：pwntools 4.15 的 `SigreturnFrame` 是 304 字节，第二帧从 `stack_addr+16` 开始，到 `+320` 结束；字符串必须放在 `0x140`。教程中的 `0x120` 是按更短的 frame 写的，直接套用会让 `rdi` 指到 frame 内部的零字节，`execve` 实际执行的是空字符串，返回 `ENOENT`。
 
 ## 5. exploit.py
 
